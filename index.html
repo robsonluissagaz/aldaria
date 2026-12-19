@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crônicas de Aldária</title><link rel="icon" href="icon-192.png">
+<style>
+html,body{margin:0;height:100%;background:#0d0906;color:#e9dcc0;font-family:Georgia,"Times New Roman",serif}
+body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#2a1c0e 0%,#0d0906 70%)}
+.box{text-align:center;padding:24px;max-width:520px}
+h1{font-size:clamp(30px,7vw,56px);margin:0 0 6px;color:#ffd77a;text-shadow:0 2px 0 #5a3a10,0 0 24px #b8903a55;letter-spacing:.03em}
+.sub{color:#b8a888;margin-bottom:28px}
+#msg{font-size:17px;min-height:48px}
+.bar{width:220px;height:3px;background:#2a2119;margin:18px auto 0;overflow:hidden;border-radius:2px}
+.bar i{display:block;height:100%;width:30%;background:#d8963a;animation:go 1.3s ease-in-out infinite}
+@keyframes go{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+button{margin-top:18px;background:linear-gradient(#6a4a1e,#3a2610);color:#ffe8b0;border:1px solid #c8a050;border-radius:6px;padding:9px 20px;font:15px Georgia,serif;cursor:pointer}
+.small{font-size:12px;color:#7a6a52;margin-top:28px}
+</style></head><body><div class="box">
+<h1>Crônicas de Aldária</h1><div class="sub">um mundo de aventuras para jogar com amigos</div>
+<div id="msg">Procurando o servidor...</div><div class="bar" id="bar"><i></i></div><div id="act"></div>
+<div class="small">SagazTec Studio</div></div>
+<script>
+(function(){
+ var msg=document.getElementById('msg'),bar=document.getElementById('bar'),act=document.getElementById('act');
+ var host=location.hostname,owner=host.split('.')[0].toLowerCase();
+ var seg=location.pathname.split('/').filter(Boolean)[0];var repo=(seg&&!/\.[a-z0-9]+$/i.test(seg))?seg:owner+'.github.io';
+ function okLink(l){return typeof l==='string'&&/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(l)?l:'';}
+ function timeout(p,ms){return Promise.race([p,new Promise(function(_,r){setTimeout(function(){r(new Error('tempo'));},ms);})]);}
+ function readLink(){
+  var api='https://api.github.com/repos/'+owner+'/'+repo+'/contents/servidor.json';
+  return timeout(fetch(api,{cache:'no-store',headers:{Accept:'application/vnd.github.raw+json'}}),8000).then(function(r){if(!r.ok)throw 0;return r.json();})
+   .catch(function(){return timeout(fetch('servidor.json?t='+Date.now(),{cache:'no-store'}),8000).then(function(r){return r.json();});})
+   .then(function(j){return okLink(j&&j.link);});}
+ function alive(l){return timeout(fetch(l+'/aldaria-info.json',{cache:'no-store'}),7000).then(function(r){return r.json();}).then(function(j){return j&&j.game==='aldaria';}).catch(function(){return false;});}
+ var tries=0,tm=null;
+ function go(){clearTimeout(tm);tries++;msg.textContent='Procurando o servidor...';bar.style.display='';act.innerHTML='';
+  readLink().then(function(l){if(!l)return false;return alive(l).then(function(ok){if(ok){msg.textContent='Entrando no mundo...';location.replace(l+'/');return true;}return false;});})
+  .catch(function(){return false;}).then(function(ok){if(ok)return;bar.style.display='none';
+   msg.textContent='O servidor está desligado agora. Assim que ele ligar, esta página entra sozinha.';
+   var b=document.createElement('button');b.textContent='Tentar agora';b.onclick=go;act.appendChild(b);
+   tm=setTimeout(go,tries<6?20000:60000);});}
+ go();
+})();
+</script></body></html>
