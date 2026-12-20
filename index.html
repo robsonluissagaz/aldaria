@@ -23,16 +23,17 @@ button{margin-top:18px;background:linear-gradient(#6a4a1e,#3a2610);color:#ffe8b0
  var host=location.hostname,owner=host.split('.')[0].toLowerCase();
  var seg=location.pathname.split('/').filter(Boolean)[0];var repo=(seg&&!/\.[a-z0-9]+$/i.test(seg))?seg:owner+'.github.io';
  function okLink(l){return typeof l==='string'&&/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(l)?l:'';}
+ function okIp(l){return typeof l==='string'&&/^http:\/\/\d{1,3}(\.\d{1,3}){3}(:\d+)?$/.test(l)?l:'';}
  function timeout(p,ms){return Promise.race([p,new Promise(function(_,r){setTimeout(function(){r(new Error('tempo'));},ms);})]);}
  function readLink(){
   var api='https://api.github.com/repos/'+owner+'/'+repo+'/contents/servidor.json';
   return timeout(fetch(api,{cache:'no-store',headers:{Accept:'application/vnd.github.raw+json'}}),8000).then(function(r){if(!r.ok)throw 0;return r.json();})
    .catch(function(){return timeout(fetch('servidor.json?t='+Date.now(),{cache:'no-store'}),8000).then(function(r){return r.json();});})
-   .then(function(j){return okLink(j&&j.link);});}
+   .then(function(j){return {link:okLink(j&&j.link),ip:okIp(j&&j.ip)};});}
  function alive(l){return timeout(fetch(l+'/aldaria-info.json',{cache:'no-store'}),7000).then(function(r){return r.json();}).then(function(j){return j&&j.game==='aldaria';}).catch(function(){return false;});}
  var tries=0,tm=null;
  function go(){clearTimeout(tm);tries++;msg.textContent='Procurando o servidor...';bar.style.display='';act.innerHTML='';
-  readLink().then(function(l){if(!l)return false;return alive(l).then(function(ok){if(ok){msg.textContent='Entrando no mundo...';location.replace(l+'/');return true;}return false;});})
+  readLink().then(function(o){var l=o.link;var viaIp=function(){if(o.ip&&tries<=2){msg.textContent='Entrando pelo IP fixo do servidor...';location.replace(o.ip+'/');return true;}return false;};if(!l)return viaIp();return alive(l).then(function(ok){if(ok){msg.textContent='Entrando no mundo...';location.replace(l+'/');return true;}return viaIp();});})
   .catch(function(){return false;}).then(function(ok){if(ok)return;bar.style.display='none';
    msg.textContent='O servidor está desligado agora. Assim que ele ligar, esta página entra sozinha.';
    var b=document.createElement('button');b.textContent='Tentar agora';b.onclick=go;act.appendChild(b);
